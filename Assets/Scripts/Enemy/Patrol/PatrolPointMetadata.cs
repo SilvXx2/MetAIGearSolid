@@ -1,6 +1,6 @@
 using UnityEngine;
 
-// Componente opcional (ISP) para enriquecer waypoints individuales con pausa de vigilancia, peso de ruleta u orientación.
+// Componente opcional
 public class PatrolPointMetadata : MonoBehaviour
 {
     [SerializeField] private bool pauseHere = true;

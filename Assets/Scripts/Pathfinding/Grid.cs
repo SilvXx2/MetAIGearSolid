@@ -268,34 +268,7 @@ namespace Pathfinding
                 }
             }
 
-            if (nodeGrid != null)
-            {
-                for (int i = 0; i < nodeGrid.Length; i++)
-                {
-                    if (nodeGrid[i] != null)
-                    {
-                        DestroyImmediate(nodeGrid[i].gameObject);
-                    }
-                }
-            }
-
             nodeGrid = new Node[0];
-        }
-
-        public Node GetNodeAt(int x, int y)
-        {
-            if (nodeGrid == null || x < 0 || y < 0 || x >= width || y >= height) return null;
-
-            for (int i = 0; i < nodeGrid.Length; i++)
-            {
-                Node node = nodeGrid[i];
-                if (node != null && node.x == x && node.y == y)
-                {
-                    return node;
-                }
-            }
-
-            return null;
         }
     }
 }

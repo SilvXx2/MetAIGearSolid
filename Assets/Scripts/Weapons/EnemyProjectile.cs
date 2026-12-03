@@ -26,13 +26,14 @@ public class EnemyProjectile : MonoBehaviour
         shooterRoot = shooter != null ? shooter.root : null;
 
         direction.y = 0f;
-        moveDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : transform.forward;
-        moveDirection.y = 0f;
-        if (moveDirection.sqrMagnitude > 0.0001f)
+        if (direction.sqrMagnitude <= 0.0001f)
         {
-            moveDirection.Normalize();
-            transform.forward = moveDirection;
+            direction = transform.forward;
+            direction.y = 0f;
         }
+
+        moveDirection = direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
+        transform.forward = moveDirection;
 
         damage = Mathf.Max(0f, damageAmount);
         obstacleMask = wallMask;

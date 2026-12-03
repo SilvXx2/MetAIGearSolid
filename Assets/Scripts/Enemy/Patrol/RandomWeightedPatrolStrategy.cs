@@ -2,7 +2,7 @@ using UnityEngine;
 
 // Selecciona el próximo punto de patrulla mediante Ruleta (RouletteWheelSelection) evitando repetir el actual
 // y ponderando por peso configurado (PatrolPointMetadata) + distancia relativa.
-public class RandomWeightedPatrolStrategy : IPatrolRouteStrategy
+public class RandomWeightedPatrolStrategy : PatrolRouteStrategyBase
 {
     private readonly int pauseEveryNWaypoints;
     private int visitedCount;
@@ -12,30 +12,17 @@ public class RandomWeightedPatrolStrategy : IPatrolRouteStrategy
         this.pauseEveryNWaypoints = Mathf.Max(0, pauseEveryNWaypoints);
     }
 
-    public void Reset()
+    public override void Reset()
     {
         visitedCount = 0;
     }
 
-    public int GetInitialIndex(Transform agent, Transform[] waypoints, int closestIndex, float waypointThreshold)
+    protected override int AdvanceFromInitialIndex(int index, Transform[] waypoints)
     {
-        if (waypoints == null || waypoints.Length == 0) return -1;
-
-        int index = Mathf.Clamp(closestIndex, 0, waypoints.Length - 1);
-        if (waypoints.Length > 1 && waypoints[index] != null && agent != null)
-        {
-            Vector3 toWp = waypoints[index].position - agent.position;
-            toWp.y = 0f;
-            if (toWp.sqrMagnitude <= waypointThreshold * waypointThreshold)
-            {
-                return SelectWeightedIndex(index, waypoints);
-            }
-        }
-
-        return index;
+        return SelectWeightedIndex(index, waypoints);
     }
 
-    public PatrolStepResult GetNextWaypoint(int currentIndex, Transform[] waypoints)
+    public override PatrolStepResult GetNextWaypoint(int currentIndex, Transform[] waypoints)
     {
         if (waypoints == null || waypoints.Length <= 1)
         {
@@ -44,7 +31,7 @@ public class RandomWeightedPatrolStrategy : IPatrolRouteStrategy
 
         visitedCount++;
         bool periodicPause = pauseEveryNWaypoints > 0 && (visitedCount % pauseEveryNWaypoints == 0);
-        bool metadataPause = HasPauseMetadata(waypoints[currentIndex]);
+        bool metadataPause = PatrolPointMetadata.ShouldPauseAt(waypoints[currentIndex]);
         int nextIndex = SelectWeightedIndex(currentIndex, waypoints);
 
         return new PatrolStepResult(nextIndex, periodicPause || metadataPause);
@@ -84,12 +71,5 @@ public class RandomWeightedPatrolStrategy : IPatrolRouteStrategy
         }
 
         return roulette.SelectItem().Value;
-    }
-
-    private static bool HasPauseMetadata(Transform waypoint)
-    {
-        if (waypoint == null) return false;
-        PatrolPointMetadata meta = waypoint.GetComponent<PatrolPointMetadata>();
-        return meta != null && meta.PauseHere;
     }
 }

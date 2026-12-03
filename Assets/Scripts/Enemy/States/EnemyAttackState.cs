@@ -94,7 +94,7 @@ public class EnemyAttackState : IState, IDescribedState
 
         Vector3 origin = GetMuzzleOrigin();
         Vector3 endPoint = GetTelegraphEndPoint(origin, context.Vision?.Target);
-        aimTelegraph?.BeginAim(origin, endPoint);
+        aimTelegraph?.UpdateAim(origin, endPoint, 0f, false);
     }
 
     private void UpdateAimPhase(Transform target)

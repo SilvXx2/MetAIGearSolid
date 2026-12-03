@@ -83,7 +83,7 @@ namespace Pathfinding
             return false;
         }
 
-        private static bool IsDoorCollider(Collider col)
+        internal static bool IsDoorCollider(Collider col)
         {
             return col.GetComponentInParent<Door>() != null;
         }

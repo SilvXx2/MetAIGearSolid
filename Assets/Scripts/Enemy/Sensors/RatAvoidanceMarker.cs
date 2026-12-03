@@ -7,5 +7,4 @@ public class RatAvoidanceMarker : MonoBehaviour, IAvoidableAgent
 
     public Vector3 Position => transform.position;
     public float AvoidanceRadius => Mathf.Max(0.3f, avoidanceRadius);
-    public Transform AgentTransform => transform;
 }

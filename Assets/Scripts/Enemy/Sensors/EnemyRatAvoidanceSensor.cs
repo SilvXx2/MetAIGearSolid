@@ -22,12 +22,13 @@ public class EnemyRatAvoidanceSensor : MonoBehaviour, ISteeringModifier
 
     private void Awake()
     {
-        hitBuffer = new Collider[Mathf.Max(8, maxBufferHits)];
+        EnsureHitBuffer();
         visionSensor = GetComponent<IVisionSensor>();
     }
 
     public Vector3 ModifyDirection(Vector3 desiredDirection)
     {
+        desiredDirection.y = 0f;
         if (desiredDirection.sqrMagnitude <= 0.0001f)
         {
             detectedRatLastFrame = false;
@@ -35,12 +36,8 @@ public class EnemyRatAvoidanceSensor : MonoBehaviour, ISteeringModifier
             return Vector3.zero;
         }
 
-        if (hitBuffer == null || hitBuffer.Length == 0)
-        {
-            hitBuffer = new Collider[Mathf.Max(8, maxBufferHits)];
-        }
+        EnsureHitBuffer();
 
-        desiredDirection.y = 0f;
         Vector3 normalizedDesired = desiredDirection.normalized;
         Vector3 origin = transform.position + sensorOffset;
 
@@ -56,9 +53,7 @@ public class EnemyRatAvoidanceSensor : MonoBehaviour, ISteeringModifier
             if (col == null || col.transform.root == transform.root) continue;
 
             IAvoidableAgent avoidable = col.GetComponent<IAvoidableAgent>() ?? col.GetComponentInParent<IAvoidableAgent>();
-            if (avoidable == null) continue;
-            if (avoidable.AgentTransform != null && avoidable.AgentTransform.root == transform.root) continue;
-            if (!detectedAgents.Add(avoidable)) continue;
+            if (avoidable == null || !detectedAgents.Add(avoidable)) continue;
 
             Vector3 toRat = avoidable.Position - transform.position;
             toRat.y = 0f;
@@ -124,6 +119,14 @@ public class EnemyRatAvoidanceSensor : MonoBehaviour, ISteeringModifier
         Vector3 oppositeDir = -preferredDir;
         bool oppositeBlocked = Physics.Raycast(origin, oppositeDir, probeDistance, walls, QueryTriggerInteraction.Ignore);
         return oppositeBlocked ? preferredDir : oppositeDir;
+    }
+
+    private void EnsureHitBuffer()
+    {
+        if (hitBuffer == null || hitBuffer.Length == 0)
+        {
+            hitBuffer = new Collider[Mathf.Max(8, maxBufferHits)];
+        }
     }
 
     private void OnDrawGizmosSelected()

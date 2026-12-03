@@ -9,7 +9,6 @@ public class RangedProjectileFireMechanism : MonoBehaviour, IWeaponFireMechanism
     [SerializeField] private float muzzleForwardPadding = 0.45f;
     [SerializeField] private float projectileSpeed = 20f;
     [SerializeField] private float projectileLifetime = 2.5f;
-    [SerializeField] private Color fallbackTracerColor = new Color(1f, 0.45f, 0.1f, 1f);
 
     public Vector3 GetMuzzlePosition(Transform attacker)
     {
@@ -18,78 +17,42 @@ public class RangedProjectileFireMechanism : MonoBehaviour, IWeaponFireMechanism
             return muzzlePoint.position + muzzlePoint.forward * muzzleForwardPadding;
         }
 
-        if (attacker != null)
-        {
-            return attacker.TransformPoint(fallbackMuzzleOffset);
-        }
-
-        return transform.position;
+        return attacker != null ? attacker.TransformPoint(fallbackMuzzleOffset) : transform.position;
     }
 
     public bool ExecuteFire(Transform attacker, Transform target, Vector3 aimDirection, float damage, LayerMask obstacleMask)
     {
+        if (projectilePrefab == null)
+        {
+            Debug.LogWarning($"{name}: falta asignar projectilePrefab en RangedProjectileFireMechanism.", this);
+            return false;
+        }
+
         Vector3 spawnPosition = GetMuzzlePosition(attacker);
-        Vector3 direction = aimDirection;
-        direction.y = 0f;
+        Vector3 direction = ResolveHorizontalDirection(spawnPosition, attacker, target, aimDirection);
 
-        if (direction.sqrMagnitude <= 0.0001f)
-        {
-            if (target != null)
-            {
-                direction = target.position - spawnPosition;
-                direction.y = 0f;
-            }
-            else if (attacker != null)
-            {
-                direction = attacker.forward;
-                direction.y = 0f;
-            }
-        }
-
-        if (direction.sqrMagnitude <= 0.0001f)
-        {
-            direction = Vector3.forward;
-        }
-        else
-        {
-            direction.Normalize();
-        }
-
-        EnemyProjectile projectile = projectilePrefab != null
-            ? Instantiate(projectilePrefab, spawnPosition, Quaternion.LookRotation(direction))
-            : CreateFallbackProjectile(spawnPosition, direction);
-
+        EnemyProjectile projectile = Instantiate(projectilePrefab, spawnPosition, Quaternion.LookRotation(direction));
         projectile.Initialize(attacker, direction, damage, obstacleMask, projectileSpeed, projectileLifetime);
         return true;
     }
 
-    private EnemyProjectile CreateFallbackProjectile(Vector3 spawnPosition, Vector3 direction)
+    private static Vector3 ResolveHorizontalDirection(Vector3 spawnPosition, Transform attacker, Transform target, Vector3 aimDirection)
     {
-        GameObject bulletObj = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-        bulletObj.name = "EnemyBullet_Runtime";
-        bulletObj.transform.position = spawnPosition;
-        bulletObj.transform.rotation = Quaternion.LookRotation(direction);
-        bulletObj.transform.localScale = new Vector3(0.22f, 0.22f, 0.55f);
+        Vector3 direction = aimDirection;
+        direction.y = 0f;
 
-        Collider col = bulletObj.GetComponent<Collider>();
-        if (col != null) Destroy(col);
-
-        Renderer rend = bulletObj.GetComponent<Renderer>();
-        if (rend != null)
+        if (direction.sqrMagnitude <= 0.0001f && target != null)
         {
-            Material mat = FeedbackMaterials.CreateTransparentVertexColor("EnemyBulletMat");
-            mat.color = fallbackTracerColor;
-            rend.sharedMaterial = mat;
+            direction = target.position - spawnPosition;
+            direction.y = 0f;
         }
 
-        TrailRenderer trail = bulletObj.AddComponent<TrailRenderer>();
-        trail.time = 0.16f;
-        trail.startWidth = 0.16f;
-        trail.endWidth = 0.02f;
-        trail.material = FeedbackMaterials.CreateTransparentVertexColor("EnemyBulletTrailMat");
-        trail.startColor = fallbackTracerColor;
-        trail.endColor = new Color(fallbackTracerColor.r, fallbackTracerColor.g, fallbackTracerColor.b, 0f);
+        if (direction.sqrMagnitude <= 0.0001f && attacker != null)
+        {
+            direction = attacker.forward;
+            direction.y = 0f;
+        }
 
-        return bulletObj.AddComponent<EnemyProjectile>();
+        return direction.sqrMagnitude > 0.0001f ? direction.normalized : Vector3.forward;
     }
 }

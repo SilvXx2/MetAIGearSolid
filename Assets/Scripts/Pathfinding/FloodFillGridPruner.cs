@@ -33,12 +33,7 @@ namespace Pathfinding
                 for (int i = 0; i < current.Neighbors.Count; i++)
                 {
                     Node neighbor = current.Neighbors[i];
-                    if (neighbor == null || neighbor.Blocked) continue;
-                    if (visited.Contains(neighbor)) continue;
-                    if (connectivityFilter != null && !connectivityFilter.AreNodesConnected(current.Position, neighbor.Position))
-                    {
-                        continue;
-                    }
+                    if (neighbor == null || neighbor.Blocked || visited.Contains(neighbor)) continue;
 
                     visited.Add(neighbor);
                     queue.Enqueue(neighbor);

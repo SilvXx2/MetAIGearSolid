@@ -22,7 +22,7 @@ namespace Pathfinding
                 Collider col = allColliders[i];
                 if (col == null || !col.enabled || col.isTrigger) continue;
                 if ((wallMask.value & (1 << col.gameObject.layer)) == 0) continue;
-                if (col.GetComponentInParent<Door>() != null) continue;
+                if (WalkableSurfaceNodeFilter.IsDoorCollider(col)) continue;
 
                 if (!hasBounds)
                 {

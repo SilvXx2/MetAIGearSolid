@@ -28,17 +28,12 @@ public class EnemyWeapon : MonoBehaviour, IReloadableWeapon
 
     private void Awake()
     {
-        attackEffect = GetComponent<IAttackEffect>();
-        fireMechanism = GetComponent<IWeaponFireMechanism>();
-        visionSensor = GetComponent<IVisionSensor>();
+        ResolveDependencies(transform);
     }
 
     public Vector3 GetMuzzlePosition(Transform attacker)
     {
-        if (fireMechanism == null && attacker != null)
-        {
-            fireMechanism = attacker.GetComponent<IWeaponFireMechanism>();
-        }
+        ResolveDependencies(attacker);
 
         if (fireMechanism != null)
         {
@@ -58,8 +53,7 @@ public class EnemyWeapon : MonoBehaviour, IReloadableWeapon
         int configuredCurrentAmmo,
         float configuredAttackRange,
         float configuredReloadDuration,
-        IAttackEffect effectOverride = null,
-        IWeaponFireMechanism fireMechanismOverride = null)
+        IAttackEffect effectOverride = null)
     {
         maxAmmo = Mathf.Max(1, configuredMaxAmmo);
         currentAmmo = Mathf.Clamp(configuredCurrentAmmo, 0, maxAmmo);
@@ -70,41 +64,8 @@ public class EnemyWeapon : MonoBehaviour, IReloadableWeapon
         {
             attackEffect = effectOverride;
         }
-        else if (attackEffect == null)
-        {
-            attackEffect = GetComponent<IAttackEffect>();
-        }
 
-        if (fireMechanismOverride != null)
-        {
-            fireMechanism = fireMechanismOverride;
-        }
-        else if (fireMechanism == null)
-        {
-            fireMechanism = GetComponent<IWeaponFireMechanism>();
-        }
-
-        if (visionSensor == null)
-        {
-            visionSensor = GetComponent<IVisionSensor>();
-        }
-    }
-
-    public bool TryAttack(Transform attacker, Transform target)
-    {
-        Vector3 aimDir = Vector3.zero;
-        if (attacker != null && target != null)
-        {
-            aimDir = target.position - attacker.position;
-            aimDir.y = 0f;
-        }
-        else if (attacker != null)
-        {
-            aimDir = attacker.forward;
-            aimDir.y = 0f;
-        }
-
-        return TryAttack(attacker, target, aimDir);
+        ResolveDependencies(transform);
     }
 
     public bool TryAttack(Transform attacker, Transform target, Vector3 aimDirection)
@@ -112,21 +73,7 @@ public class EnemyWeapon : MonoBehaviour, IReloadableWeapon
         if (!CanFire) return false;
 
         currentAmmo = Mathf.Max(0, currentAmmo - 1);
-
-        if (attackEffect == null && attacker != null)
-        {
-            attackEffect = attacker.GetComponent<IAttackEffect>();
-        }
-
-        if (fireMechanism == null && attacker != null)
-        {
-            fireMechanism = attacker.GetComponent<IWeaponFireMechanism>();
-        }
-
-        if (visionSensor == null && attacker != null)
-        {
-            visionSensor = attacker.GetComponent<IVisionSensor>();
-        }
+        ResolveDependencies(attacker);
 
         attackEffect?.TriggerEffect();
 
@@ -142,6 +89,14 @@ public class EnemyWeapon : MonoBehaviour, IReloadableWeapon
         }
 
         return true;
+    }
+
+    private void ResolveDependencies(Transform source)
+    {
+        Transform lookup = source != null ? source : transform;
+        if (attackEffect == null) attackEffect = lookup.GetComponent<IAttackEffect>();
+        if (fireMechanism == null) fireMechanism = lookup.GetComponent<IWeaponFireMechanism>();
+        if (visionSensor == null) visionSensor = lookup.GetComponent<IVisionSensor>();
     }
 
     public void StartReload()

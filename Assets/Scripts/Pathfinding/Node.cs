@@ -60,13 +60,6 @@ namespace Pathfinding
             this.neighbors = neighbors;
         }
 
-        public void CheckBlockedByWall(LayerMask wallMask, float checkRadius = 0.4f)
-        {
-            if (wallMask.value == 0) return;
-            blocked = Physics.CheckSphere(transform.position, checkRadius, wallMask, QueryTriggerInteraction.Ignore);
-            UpdateVisualColor();
-        }
-
         private void UpdateVisualColor()
         {
             if (rend != null && Application.isPlaying)

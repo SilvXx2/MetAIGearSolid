@@ -10,4 +10,11 @@ public class PatrolPointMetadata : MonoBehaviour
     public bool PauseHere => pauseHere;
     public float SelectionWeight => Mathf.Max(0.1f, selectionWeight);
     public bool OrientToWaypointForward => orientToWaypointForward;
+
+    public static bool ShouldPauseAt(Transform waypoint)
+    {
+        if (waypoint == null) return false;
+        PatrolPointMetadata meta = waypoint.GetComponent<PatrolPointMetadata>();
+        return meta != null && meta.PauseHere;
+    }
 }

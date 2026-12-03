@@ -26,14 +26,11 @@ public class CompositeAvoidanceSensor : MonoBehaviour, IAvoidanceSensor
 
     public Vector3 GetSteeredDirection(Vector3 desiredDirection)
     {
+        desiredDirection.y = 0f;
         if (desiredDirection.sqrMagnitude <= 0.0001f) return Vector3.zero;
 
         EnsureInitialized();
-
-        Vector3 currentDirection = desiredDirection;
-        currentDirection.y = 0f;
-        if (currentDirection.sqrMagnitude <= 0.0001f) return Vector3.zero;
-        currentDirection.Normalize();
+        Vector3 currentDirection = desiredDirection.normalized;
 
         // 1. Primero aplicamos modificadores dinámicos (ej. esquive de ratas)
         for (int i = 0; i < modifiers.Count; i++)

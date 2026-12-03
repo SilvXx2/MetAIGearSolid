@@ -23,15 +23,6 @@ public class AimLaserTelegraph : MonoBehaviour, IAimTelegraph
         StopAim();
     }
 
-    public void BeginAim(Vector3 origin, Vector3 targetPoint)
-    {
-        EnsureLineRenderer();
-        if (lineRenderer == null) return;
-
-        lineRenderer.enabled = true;
-        UpdateAim(origin, targetPoint, 0f, false);
-    }
-
     public void UpdateAim(Vector3 origin, Vector3 targetPoint, float progress01, bool isLocked)
     {
         EnsureLineRenderer();

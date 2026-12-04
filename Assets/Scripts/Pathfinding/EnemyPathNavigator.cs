@@ -50,7 +50,7 @@ public class EnemyPathNavigator : MonoBehaviour, IPathNavigator
         return true;
     }
 
-    public Vector3 GetMoveDirection(Vector3 targetPosition, ISteering directSteering = null)
+    public Vector3 GetMoveDirection(Vector3 targetPosition, ISteering directSteering = null, bool applyAvoidance = true)
     {
         // Si puede ver al objetivo, usa Steering Behaviors.
         if (HasLineOfSightTo(targetPosition))
@@ -66,7 +66,7 @@ public class EnemyPathNavigator : MonoBehaviour, IPathNavigator
                 desiredDir = GetFlatDirection(transform.position, targetPosition);
             }
 
-            return ApplyAvoidance(desiredDir);
+            return FinalizeDirection(desiredDir, applyAvoidance);
         }
 
         // Si no lo puede ver al objetivo, usa Pathfinding.
@@ -76,7 +76,7 @@ public class EnemyPathNavigator : MonoBehaviour, IPathNavigator
             Vector3 fallbackDir = directSteering != null
                 ? directSteering.GetDir()
                 : GetFlatDirection(transform.position, targetPosition);
-            return ApplyAvoidance(fallbackDir);
+            return FinalizeDirection(fallbackDir, applyAvoidance);
         }
 
         repathTimer -= Time.deltaTime;
@@ -93,13 +93,13 @@ public class EnemyPathNavigator : MonoBehaviour, IPathNavigator
         {
             Vector3 nextNodePosition = path[0].Position;
             Vector3 dirToNode = GetFlatDirection(transform.position, nextNodePosition);
-            return ApplyAvoidance(dirToNode);
+            return FinalizeDirection(dirToNode, applyAvoidance);
         }
 
         Vector3 defaultDir = directSteering != null
             ? directSteering.GetDir()
             : GetFlatDirection(transform.position, targetPosition);
-        return ApplyAvoidance(defaultDir);
+        return FinalizeDirection(defaultDir, applyAvoidance);
     }
 
     public void ClearPath()
@@ -155,12 +155,15 @@ public class EnemyPathNavigator : MonoBehaviour, IPathNavigator
         }
     }
 
-    private Vector3 ApplyAvoidance(Vector3 desiredDirection)
+    private Vector3 FinalizeDirection(Vector3 desiredDirection, bool applyAvoidance)
     {
         if (desiredDirection == Vector3.zero) return Vector3.zero;
-        return avoidanceSensor != null
-            ? avoidanceSensor.GetSteeredDirection(desiredDirection)
-            : desiredDirection.normalized;
+        if (applyAvoidance && avoidanceSensor != null)
+        {
+            return avoidanceSensor.GetSteeredDirection(desiredDirection);
+        }
+
+        return desiredDirection.normalized;
     }
 
     private static Vector3 GetFlatDirection(Vector3 from, Vector3 to)

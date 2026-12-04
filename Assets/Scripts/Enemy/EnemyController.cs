@@ -5,6 +5,7 @@ public class EnemyController : MonoBehaviour, IEnemyContext, IMover, INpcStatusS
     [SerializeField] private float patrolSpeed = 3f;
     [SerializeField] private float chaseSpeed = 6f;
     [SerializeField] private float rotationSpeed = 10f;
+    [SerializeField] private float velocityAcceleration = 28f;
 
     [SerializeField] private Transform[] waypoints;
     [SerializeField] private float waypointThreshold = 0.5f;
@@ -117,7 +118,16 @@ public class EnemyController : MonoBehaviour, IEnemyContext, IMover, INpcStatusS
     {
         if (rb == null) return;
 
-        rb.linearVelocity = new Vector3(direction.x * speed, 0f, direction.z * speed);
+        Vector3 targetVelocity = new Vector3(direction.x * speed, 0f, direction.z * speed);
+        if (speed <= 0.01f || velocityAcceleration <= 0f)
+        {
+            rb.linearVelocity = Vector3.zero;
+            return;
+        }
+
+        Vector3 currentFlat = new Vector3(rb.linearVelocity.x, 0f, rb.linearVelocity.z);
+        Vector3 nextVelocity = Vector3.MoveTowards(currentFlat, targetVelocity, velocityAcceleration * Time.deltaTime);
+        rb.linearVelocity = new Vector3(nextVelocity.x, 0f, nextVelocity.z);
     }
 
     public void Rotate(Vector3 direction)

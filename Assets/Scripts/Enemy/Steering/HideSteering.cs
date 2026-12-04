@@ -8,6 +8,7 @@ public class HideSteering
     private readonly float coverOffset;
     private readonly Evade evadeSteering;
     private readonly Arrive arriveSteering;
+    private readonly Collider[] obstacleBuffer = new Collider[32];
 
     private Vector3 lastChosenSpot;
     private bool hasHidingSpot;
@@ -39,17 +40,17 @@ public class HideSteering
         agentPos.y = 0f;
         targetPosition.y = 0f;
 
-        //CON ESTO ESCANEAMOS LOS OBSTACULOS EN UN RADIO
-        Collider[] obstacles = Physics.OverlapSphere(agentTransform.position, scanRadius, obstacleMask, QueryTriggerInteraction.Ignore);
+        //CON ESTO ESCANEAMOS LOS OBSTACULOS EN UN RADIO (0 GC)
+        int obstacleCount = Physics.OverlapSphereNonAlloc(agentTransform.position, scanRadius, obstacleBuffer, obstacleMask, QueryTriggerInteraction.Ignore);
 
         Collider bestObstacle = null;
         Vector3 bestHidingSpot = Vector3.zero;
         float minDistanceToSpot = float.MaxValue;
 
         //FOR PARA BUCAR EL MEJOR LUGAR PARA ESCONDERSE
-        for (int i = 0; i < obstacles.Length; i++)
+        for (int i = 0; i < obstacleCount; i++)
         {
-            Collider col = obstacles[i];
+            Collider col = obstacleBuffer[i];
             if (col == null || col.transform.root == agentTransform.root) continue;
 
             Vector3 obstacleCenter = col.bounds.center;

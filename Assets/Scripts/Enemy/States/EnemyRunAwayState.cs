@@ -3,9 +3,9 @@ using UnityEngine;
 public class EnemyRunAwayState : IState, IDescribedState
 {
     private readonly IEnemyContext context;
+    private readonly IFlockContext flockContext;
     private readonly float safeDistance;
     private readonly HideSteering hideSteering;
-    private readonly SeparationSteering separationSteering;
 
     private float loseTimer;
     private Vector3 lastTargetPos;
@@ -16,6 +16,7 @@ public class EnemyRunAwayState : IState, IDescribedState
     public EnemyRunAwayState(IEnemyContext context, float safeDistance = 12f, LayerMask obstacleMask = default)
     {
         this.context = context;
+        this.flockContext = context as IFlockContext;
         this.safeDistance = safeDistance;
 
         LayerMask mask = (obstacleMask.value != 0)
@@ -29,18 +30,26 @@ public class EnemyRunAwayState : IState, IDescribedState
             coverOffset: 1.5f,
             slowingDistance: 3f,
             arrivalThreshold: 0.8f);
-
-        separationSteering = new SeparationSteering(
-            agentTransform: context.Transform,
-            separationRadius: 2.0f);
     }
 
-    public string StatusLabel => StateLabelFormatter.WithNavigation("HUYENDO · HIDE/EVADE", context.PathNavigator);
+    public string StatusLabel
+    {
+        get
+        {
+            string baseLabel = flockContext != null
+                ? $"MANADA · {flockContext.ActiveFlockProfile.DisplayMode}"
+                : "HUYENDO · HIDE/EVADE";
+            return StateLabelFormatter.WithNavigation(baseLabel, context.PathNavigator);
+        }
+    }
+
     public NpcAlertLevel AlertLevel => NpcAlertLevel.Fleeing;
 
     public void Enter()
     {
         loseTimer = 0f;
+        flockContext?.ApplyFlockProfile(FlockProfile.PanicScatter);
+
         if (context.Vision?.Target != null)
         {
             lastTargetPos = context.Vision.Target.position;
@@ -88,25 +97,34 @@ public class EnemyRunAwayState : IState, IDescribedState
             return;
         }
 
+        // Calculamos Hide/Evade puro (sin Avoidance todavía) para combinarlo con la dispersión del Flocking
         Vector3 hideVelocity = hideSteering.CalculateHideDirection(
             targetPosition: target.position,
             targetVelocity: targetVelocity,
             agentSpeed: context.ChaseSpeed,
-            avoidanceSensor: context.Avoidance);
+            avoidanceSensor: null);
 
-        Vector3 separationForce = separationSteering.CalculateSeparationForce();
+        Vector3 flockScatter = flockContext?.FlockingSteering != null
+            ? flockContext.FlockingSteering.GetDir()
+            : Vector3.zero;
 
         Vector3 combinedDirection = hideVelocity;
-        if (separationForce != Vector3.zero)
+        if (flockScatter.sqrMagnitude > 0.0025f)
         {
-            combinedDirection = (combinedDirection + separationForce * 1.2f).normalized * Mathf.Max(hideVelocity.magnitude, 0.4f);
+            combinedDirection = (combinedDirection + flockScatter * 0.9f).normalized * Mathf.Max(hideVelocity.magnitude, 0.45f);
         }
 
-        float currentSpeed = context.ChaseSpeed * combinedDirection.magnitude;
+        float speedScale = Mathf.Clamp01(combinedDirection.magnitude);
+        float currentSpeed = context.ChaseSpeed * speedScale;
 
-        if (combinedDirection != Vector3.zero && currentSpeed > 0.05f)
+        if (combinedDirection.sqrMagnitude > 0.0001f && currentSpeed > 0.05f)
         {
-            Vector3 moveDir = combinedDirection.normalized;
+            // Prioridad estricta: Avoidance se aplica UNA SOLA VEZ al final para no empujar nunca contra paredes
+            Vector3 desiredDir = combinedDirection.normalized;
+            Vector3 moveDir = context.Avoidance != null
+                ? context.Avoidance.GetSteeredDirection(desiredDir)
+                : desiredDir;
+
             context.Mover.Move(moveDir, currentSpeed);
             context.Mover.Rotate(moveDir);
         }

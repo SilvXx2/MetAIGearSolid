@@ -6,6 +6,7 @@ public class FlockEnemyController : EnemyController, IBoid, IFlockContext
     [SerializeField] private FlockingManager flockingManager;
     [SerializeField] private Transform leader;
     [SerializeField] private float leaderStoppingDistance = 2.0f;
+    [SerializeField] private float regroupDistance = 7.5f;
 
     [Header("Reacción al Ver al Jugador (LoS)")]
     [Tooltip("True = huye al ver al jugador (ej. ratones); False = persigue al jugador (ej. escoltas).")]
@@ -18,9 +19,42 @@ public class FlockEnemyController : EnemyController, IBoid, IFlockContext
     public ISteering FlockingSteering => flockingManager;
     public Transform Leader => leader;
     public float LeaderStoppingDistance => leaderStoppingDistance;
+    public float RegroupDistance => Mathf.Max(leaderStoppingDistance * 2f, regroupDistance);
+    public FlockProfile ActiveFlockProfile => flockingManager != null ? flockingManager.ActiveProfile : FlockProfile.Disabled;
 
     public override IState AlertState => fleeOnPlayerDetected ? RunAwayState : ChaseState;
     protected override float SafeDistance => safeDistance;
+
+    public void ApplyFlockProfile(FlockProfile profile)
+    {
+        flockingManager?.ApplyProfile(profile);
+    }
+
+    public void PropagateFlockAlert()
+    {
+        if (flockingManager == null || AlertState == null) return;
+
+        flockingManager.RefreshNeighbors();
+        var neighbors = flockingManager.CurrentNeighbors;
+        if (neighbors == null) return;
+
+        for (int i = 0; i < neighbors.Count; i++)
+        {
+            if (neighbors[i] is FlockEnemyController neighborBoid && neighborBoid != this)
+            {
+                neighborBoid.ReceiveFlockAlert();
+            }
+        }
+    }
+
+    private void ReceiveFlockAlert()
+    {
+        if (StateMachine == null || AlertState == null) return;
+        if (StateMachine.CurrentState == PatrolState)
+        {
+            StateMachine.ChangeState(AlertState);
+        }
+    }
 
     protected override void Awake()
     {
@@ -61,16 +95,6 @@ public class FlockEnemyController : EnemyController, IBoid, IFlockContext
             leaderBehaviour = gameObject.AddComponent<LeaderBehaviour>();
         }
 
-        if (leader != null)
-        {
-            leaderBehaviour.SetTarget(leader);
-            // En modo Leader Following (Separation + Cohesion + Arrive al Líder),
-            // reducimos Alignment y Cohesion para que los seguidores nunca se frenen entre sí ni miren a la pared
-            cohesion.multiplier = 0.55f;
-            alignment.multiplier = 0.2f;
-            leaderBehaviour.multiplier = 2.6f;
-        }
-
         if (flockingManager == null)
         {
             flockingManager = GetComponent<FlockingManager>();
@@ -81,6 +105,15 @@ public class FlockEnemyController : EnemyController, IBoid, IFlockContext
         }
 
         flockingManager.Initialize();
+        if (leader != null)
+        {
+            leaderBehaviour.SetTarget(leader);
+            flockingManager.ApplyProfile(FlockProfile.LeaderFormation);
+        }
+        else
+        {
+            flockingManager.ApplyProfile(FlockProfile.FreeSwarm);
+        }
     }
 }
 

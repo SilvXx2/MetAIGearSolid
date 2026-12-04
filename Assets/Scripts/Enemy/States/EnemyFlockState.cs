@@ -12,12 +12,25 @@ public class EnemyFlockState : IState, IDescribedState
         this.waypointSeek = new Seek(context.Transform);
     }
 
-    public string StatusLabel => StateLabelFormatter.WithNavigation(context.Leader != null ? "SIGUIENDO LÍDER" : "MANADA · FLOCKING", context.PathNavigator);
+    public string StatusLabel
+    {
+        get
+        {
+            string mode = context.ActiveFlockProfile.DisplayMode;
+            string label = string.IsNullOrEmpty(mode)
+                ? (context.Leader != null ? "SIGUIENDO LÍDER" : "MANADA · FLOCKING")
+                : $"MANADA · {mode}";
+            return StateLabelFormatter.WithNavigation(label, context.PathNavigator);
+        }
+    }
+
     public NpcAlertLevel AlertLevel => NpcAlertLevel.Calm;
 
     public void Enter()
     {
         context.PathNavigator?.ClearPath();
+        context.ApplyFlockProfile(context.Leader != null ? FlockProfile.LeaderFormation : FlockProfile.FreeSwarm);
+
         if (context.Waypoints != null && context.Waypoints.Length > 0)
         {
             currentWaypointIndex = context.GetClosestWaypointIndex();
@@ -26,29 +39,26 @@ public class EnemyFlockState : IState, IDescribedState
 
     public void Update()
     {
-        // Si detecta al jugador en su LoS, pasa a estado de alerta.
+        // Si detecta al jugador en su LoS, propaga alerta a la manada y pasa a estado de alerta.
         if (context.Vision != null && context.Vision.CanSeeTarget && context.AlertState != null)
         {
+            context.PropagateFlockAlert();
             context.StateMachine.ChangeState(context.AlertState);
             return;
         }
 
-        Vector3 flockDir = context.FlockingSteering != null
-            ? context.FlockingSteering.GetDir()
-            : Vector3.zero;
-
-        // Modo 1: Leader Following (Separation + Cohesion + Arrive al Líder)
+        // Modo 1: Leader Following (Separation + Cohesion + Alignment + LeaderBehaviour / Regrouping con Theta*)
         if (context.Leader != null)
         {
-            UpdateLeaderFollowing(flockDir);
+            UpdateLeaderFollowing();
             return;
         }
 
         // Modo 2: Flocking Común (Separation + Cohesion + Alignment).
-        UpdateStandardFlocking(flockDir);
+        UpdateStandardFlocking();
     }
 
-    private void UpdateLeaderFollowing(Vector3 flockDir)
+    private void UpdateLeaderFollowing()
     {
         Vector3 leaderPos = context.Leader.position;
         Vector3 toLeader = leaderPos - context.Transform.position;
@@ -56,12 +66,19 @@ public class EnemyFlockState : IState, IDescribedState
         float distanceToLeader = toLeader.magnitude;
         Vector3 dirToLeader = distanceToLeader > 0.001f ? toLeader / distanceToLeader : Vector3.zero;
 
-        // Si se corta la línea de visión con el líder por una pared, usa Pathfinding (A* / Theta*)
         bool hasLoSToLeader = context.PathNavigator == null || context.PathNavigator.HasLineOfSightTo(leaderPos);
+        bool shouldRegroup = !hasLoSToLeader || distanceToLeader > context.RegroupDistance;
+        context.ApplyFlockProfile(shouldRegroup ? FlockProfile.Regrouping : FlockProfile.LeaderFormation);
+
+        Vector3 flockDir = context.FlockingSteering != null
+            ? context.FlockingSteering.GetDir()
+            : Vector3.zero;
+
+        // Si se corta la línea de visión con el líder por una pared, usa Pathfinding (Theta*) sin aplicar doble Avoidance
         if (!hasLoSToLeader && context.PathNavigator != null)
         {
-            Vector3 pathDir = context.PathNavigator.GetMoveDirection(leaderPos);
-            Vector3 combinedPathAndFlock = (pathDir + flockDir * 0.35f).normalized;
+            Vector3 rawPathDir = context.PathNavigator.GetMoveDirection(leaderPos, applyAvoidance: false);
+            Vector3 combinedPathAndFlock = (rawPathDir + flockDir * 0.30f).normalized;
             if (combinedPathAndFlock == Vector3.zero)
             {
                 combinedPathAndFlock = dirToLeader;
@@ -86,7 +103,7 @@ public class EnemyFlockState : IState, IDescribedState
             return;
         }
 
-        // Combinamos el vector de Flocking (Separation + Cohesion + LeaderBehaviour) con atracción directa al líder
+        // Combinamos el vector de Flocking con atracción directa al líder y aplicamos Avoidance una sola vez al final
         Vector3 desiredDir = flockDir != Vector3.zero
             ? (flockDir + dirToLeader * 0.85f).normalized
             : dirToLeader;
@@ -109,8 +126,14 @@ public class EnemyFlockState : IState, IDescribedState
         context.Mover.Rotate(moveDirection);
     }
 
-    private void UpdateStandardFlocking(Vector3 flockDir)
+    private void UpdateStandardFlocking()
     {
+        context.ApplyFlockProfile(FlockProfile.FreeSwarm);
+
+        Vector3 flockDir = context.FlockingSteering != null
+            ? context.FlockingSteering.GetDir()
+            : Vector3.zero;
+
         Vector3 baseDir = Vector3.zero;
 
         if (context.Waypoints != null && context.Waypoints.Length > 0)
@@ -130,7 +153,7 @@ public class EnemyFlockState : IState, IDescribedState
                 {
                     waypointSeek.Target = wp;
                     baseDir = context.PathNavigator != null
-                        ? context.PathNavigator.GetMoveDirection(wp.position, waypointSeek)
+                        ? context.PathNavigator.GetMoveDirection(wp.position, waypointSeek, applyAvoidance: false)
                         : waypointSeek.GetDir();
                 }
             }

@@ -36,6 +36,8 @@ public class RouletteWheelSelection<T>
 
     private readonly List<RouletteItem> items = new List<RouletteItem>();
 
+    public IReadOnlyList<RouletteItem> Items => items;
+
     public void AddItem(T value, float weight, string description = "")
     {
         //SI ES MENOR O IGUAL A 0, NO SE AÑADE

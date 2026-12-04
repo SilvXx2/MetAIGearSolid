@@ -87,7 +87,10 @@ public class VisionConeMeshRenderer : MonoBehaviour
         {
             // Pulso cuando el jugador está dentro del cono y sin paredes en el medio.
             float pulse = 0.5f + 0.5f * Mathf.Sin(Time.time * 14f);
-            targetColor = Color.Lerp(NpcAlertPalette.Hostile, Color.white, pulse * 0.35f);
+            Color pulseBase = status != null && status.AlertLevel == NpcAlertLevel.Suspicious
+                ? NpcAlertPalette.Suspicious
+                : NpcAlertPalette.Hostile;
+            targetColor = Color.Lerp(pulseBase, Color.white, pulse * 0.35f);
         }
 
         currentColor = Color.Lerp(currentColor, targetColor, 1f - Mathf.Exp(-colorLerpSpeed * Time.deltaTime));

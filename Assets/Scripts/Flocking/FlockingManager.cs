@@ -1,4 +1,3 @@
-using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 
@@ -7,11 +6,21 @@ public class FlockingManager : MonoBehaviour, ISteering
     public int maxBoids = 20;
     public float radius = 6f;
     public LayerMask maskBoids = ~0;
+    [SerializeField] private float directionSmoothSpeed = 10f;
 
     private Collider[] _colls;
     private List<IBoid> _boids;
     private IBoid _self;
     private IFlockingBehaviour[] _behaviours;
+    private SeparationBehaviour _separation;
+    private CohesionBehaviour _cohesion;
+    private AlignmentBehaviour _alignment;
+    private LeaderBehaviour _leader;
+    private Vector3 _smoothedDir;
+    private FlockProfile _activeProfile = FlockProfile.FreeSwarm;
+
+    public IReadOnlyList<IBoid> CurrentNeighbors => _boids;
+    public FlockProfile ActiveProfile => _activeProfile;
 
     private void Awake()
     {
@@ -24,10 +33,25 @@ public class FlockingManager : MonoBehaviour, ISteering
         _colls = new Collider[capacity];
         _self = GetComponent<IBoid>();
         _behaviours = GetComponents<IFlockingBehaviour>();
+        _separation = GetComponent<SeparationBehaviour>();
+        _cohesion = GetComponent<CohesionBehaviour>();
+        _alignment = GetComponent<AlignmentBehaviour>();
+        _leader = GetComponent<LeaderBehaviour>();
         _boids = new List<IBoid>(capacity);
     }
 
-    public Vector3 GetDir()
+    public void ApplyProfile(FlockProfile profile)
+    {
+        if (_behaviours == null) Initialize();
+
+        _activeProfile = profile;
+        if (_separation != null) _separation.multiplier = profile.SeparationWeight;
+        if (_cohesion != null) _cohesion.multiplier = profile.CohesionWeight;
+        if (_alignment != null) _alignment.multiplier = profile.AlignmentWeight;
+        if (_leader != null) _leader.multiplier = profile.LeaderWeight;
+    }
+
+    public void RefreshNeighbors()
     {
         if (_colls == null || _boids == null || _behaviours == null)
         {
@@ -48,6 +72,17 @@ public class FlockingManager : MonoBehaviour, ISteering
                 _boids.Add(boid);
             }
         }
+    }
+
+    public Vector3 GetDir()
+    {
+        RefreshNeighbors();
+
+        if (!_activeProfile.Enabled)
+        {
+            _smoothedDir = Vector3.zero;
+            return Vector3.zero;
+        }
 
         Vector3 dir = Vector3.zero;
         for (int i = 0; i < _behaviours.Length; i++)
@@ -57,7 +92,20 @@ public class FlockingManager : MonoBehaviour, ISteering
         }
 
         dir.y = 0f;
-        return dir.sqrMagnitude > 0.0001f ? dir.normalized : Vector3.zero;
+        // Acotamos a magnitud 1 sin inflar ruidos mínimos para evitar vibraciones cuando la manada está equilibrada
+        Vector3 targetDir = dir.sqrMagnitude > 0.0025f ? Vector3.ClampMagnitude(dir, 1f) : Vector3.zero;
+
+        if (directionSmoothSpeed > 0f && Time.deltaTime > 0f)
+        {
+            float blend = 1f - Mathf.Exp(-directionSmoothSpeed * Time.deltaTime);
+            _smoothedDir = Vector3.Lerp(_smoothedDir, targetDir, blend);
+        }
+        else
+        {
+            _smoothedDir = targetDir;
+        }
+
+        return _smoothedDir.sqrMagnitude > 0.0025f ? _smoothedDir : Vector3.zero;
     }
 
     private void OnDrawGizmosSelected()

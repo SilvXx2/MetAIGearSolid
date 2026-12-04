@@ -1,6 +1,6 @@
 using UnityEngine;
 
-public class EnemyDecisionTreeController : EnemyController, IWeaponHolder, IWeaponStatusSource
+public class EnemyDecisionTreeController : EnemyController, IWeaponHolder, IWeaponStatusSource, IAlertReceiver
 {
     [Header("Parametros de Combate a Distancia / Arma")]
     [SerializeField] private bool hasWeapon = true;
@@ -29,6 +29,44 @@ public class EnemyDecisionTreeController : EnemyController, IWeaponHolder, IWeap
     public int MaxAmmo => enemyWeapon != null ? enemyWeapon.MaxAmmo : maxAmmo;
     public bool IsReloading => StateMachine != null && ReloadState != null && StateMachine.CurrentState == ReloadState;
     public float ReloadProgress01 => enemyWeapon != null ? Mathf.Clamp01(enemyWeapon.ReloadTimer / enemyWeapon.ReloadDuration) : 0f;
+    public Vector3 AlertReceiverPosition => transform.position;
+
+    private void OnEnable()
+    {
+        TacticalAlertBus.Register(this);
+    }
+
+    private void OnDisable()
+    {
+        TacticalAlertBus.Unregister(this);
+    }
+
+    public void ReceiveTacticalAlert(Vector3 alertPosition)
+    {
+        if (!hasWeapon || CurrentAmmo <= 0 || StateMachine == null || ChaseState == null)
+        {
+            return;
+        }
+
+        if (StateMachine.CurrentState == AttackState)
+        {
+            return;
+        }
+
+        if (ChaseState is EnemyChaseState chaseState)
+        {
+            chaseState.SetInvestigateTarget(alertPosition);
+        }
+
+        enemyWeapon?.CancelReload();
+        currentReloadTimer = 0f;
+        lastDecision = "Respondiendo alarma táctica";
+
+        if (StateMachine.CurrentState != ChaseState)
+        {
+            StateMachine.ChangeState(ChaseState);
+        }
+    }
 
     // Nodo raiz del arbol
     private IDecisionNode rootNode;

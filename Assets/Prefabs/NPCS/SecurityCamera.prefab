@@ -149,7 +149,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 51431fb97c6e8f442bb771085a574e52, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SecurityCameraController
-  sweepHalfAngle: 55
+  sweepHalfAngle: 70
   sweepSpeed: 32
   edgePauseDuration: 0.6
   lockOnDuration: 1.15

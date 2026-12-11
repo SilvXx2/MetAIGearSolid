@@ -327,7 +327,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::EnemyLineOfSightSensor
   target: {fileID: 0}
   visionDistance: 15
-  visionAngle: 90
+  visionAngle: 60
   eyeOffset: {x: 0, y: 1, z: 0}
   obstacleMask:
     serializedVersion: 2
@@ -378,6 +378,8 @@ MonoBehaviour:
     serializedVersion: 2
     m_Bits: 8
   sensorOffset: {x: 0, y: 0.5, z: 0}
+  steeringSmoothSpeed: 14
+  maxBufferHits: 24
 --- !u!114 &5852077907471340974
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -407,6 +409,7 @@ MonoBehaviour:
   patrolSpeed: 3
   chaseSpeed: 6
   rotationSpeed: 10
+  velocityAcceleration: 28
   waypoints:
   - {fileID: 0}
   - {fileID: 0}
@@ -501,7 +504,6 @@ MonoBehaviour:
   muzzleForwardPadding: 0.45
   projectileSpeed: 20
   projectileLifetime: 2.5
-  fallbackTracerColor: {r: 1, g: 0.45, b: 0.1, a: 1}
 --- !u!114 &1324692991607169892
 MonoBehaviour:
   m_ObjectHideFlags: 0

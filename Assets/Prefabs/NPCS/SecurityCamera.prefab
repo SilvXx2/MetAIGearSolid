@@ -76,8 +76,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::EnemyLineOfSightSensor
   target: {fileID: 0}
-  visionDistance: 11.5
-  visionAngle: 55
+  visionDistance: 10
+  visionAngle: 45
   eyeOffset: {x: 0, y: 1, z: 0}
   obstacleMask:
     serializedVersion: 2

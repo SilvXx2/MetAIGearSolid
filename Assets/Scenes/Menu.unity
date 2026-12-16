@@ -486,7 +486,7 @@ MonoBehaviour:
           m_ObjectArgumentAssemblyTypeName: 
           m_IntArgument: 0
           m_FloatArgument: 0
-          m_StringArgument: Testing
+          m_StringArgument: Level2
           m_BoolArgument: 0
         m_CallState: 2
 --- !u!114 &209520727
@@ -1433,6 +1433,8 @@ MonoBehaviour:
     scenePath: Assets/Scenes/Credits.unity
   - sceneAsset: {fileID: 102900000, guid: 05a8791fed91b1d449f2e8224bf30ca8, type: 3}
     scenePath: Assets/Scenes/Splash.unity
+  - sceneAsset: {fileID: 102900000, guid: 80ced1b44b7bfda48a6e844b384906a3, type: 3}
+    scenePath: Assets/Scenes/Level2.unity
 --- !u!4 &653563456
 Transform:
   m_ObjectHideFlags: 0
@@ -1498,7 +1500,6 @@ GameObject:
   - component: {fileID: 794682473}
   - component: {fileID: 794682472}
   - component: {fileID: 794682471}
-  - component: {fileID: 794682470}
   m_Layer: 5
   m_Name: Level 1
   m_TagString: Untagged
@@ -1526,22 +1527,6 @@ RectTransform:
   m_AnchoredPosition: {x: -199, y: 112}
   m_SizeDelta: {x: 267.5527, y: 145.2349}
   m_Pivot: {x: 0.5, y: 0.5}
---- !u!114 &794682470
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 794682468}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2d355590edd15604bb49f5ad73a3fee8, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: Assembly-CSharp::CanvasLoader
-  targetCanvas: {fileID: 0}
-  currentRootCanvas: {fileID: 1564370182}
-  keepCurrentActive: 0
-  deactivateSiblings: 1
 --- !u!114 &794682471
 MonoBehaviour:
   m_ObjectHideFlags: 0
